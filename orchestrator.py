@@ -1,0 +1,122 @@
+import json
+from subprocess import run, TimeoutExpired, CalledProcessError
+import argparse
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+def run_test(test: dict, timeout: int = 5) -> dict:
+    """Run a single test command and return the result."""
+    try:
+        result = run(
+            test["command"],
+            capture_output=True,
+            text=True,
+            timeout=test.get("timeout", timeout),
+            check=True
+        )
+        return {
+            "status": "passed",
+            "output": result.stdout.strip(),
+            "error": result.stderr.strip()
+        }
+    except TimeoutExpired as e:
+        return {
+            "status": "timeout",
+            "output": e.stdout.strip() if e.stdout else "",
+            "error": e.stderr.strip() if e.stderr else ""
+        }
+    except CalledProcessError as e:
+        return {
+            "status": "failed",
+            "output": e.output.strip() if e.output else "",
+            "error": e.stderr.strip() if e.stderr else ""
+        }
+    except Exception as e:
+        return {
+            "status": "failed",
+            "output": "",
+            "error": str(e).strip()
+        }
+
+def run_tests_in_parallel(tests: list, timeout: int = 5, max_workers: int = 4) -> dict:
+    """Run multiple tests in parallel and return a dictionary of results."""
+    
+    results = {}
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = {
+            executor.submit(run_test, test, timeout): test 
+            for test in tests
+            }
+        for future in as_completed(futures):
+            test = futures[future]
+            name = test.get("name") or f"test_{id(test)}"
+            try:
+                results[name] = future.result()
+            except Exception as e:
+                results[name] = {
+                    "status": "failed",
+                    "output": "",
+                    "error": str(e).strip()
+                }
+    return results
+
+def run_tests_sequentially(tests: list, timeout: int = 5) -> dict:
+    """Run multiple tests sequentially and return a dictionary of results."""
+    results = {}
+    for test in tests:
+        name = test.get("name") or f"test_{id(test)}"
+        results[name] = run_test(test, timeout=timeout)
+    return results
+
+def write_to_file(data, path):
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w") as f:
+            json.dump(data, f, indent=2)
+    except Exception as e:
+        print(f"Error writing to file {path}: {e}")
+
+def main():
+    parser = argparse.ArgumentParser(description="Test Suite Orchestrator")
+    parser.add_argument("--config", required=True, help="Path to the test configuration JSON file")
+    parser.add_argument("--timeout", type=int, default=5, help="Default timeout for tests in seconds")
+    parser.add_argument("--output", help="Path to save the test results (JSON file)")
+    parser.add_argument("--parallel", action="store_true", help="Run tests in parallel")
+    parser.add_argument("--max-workers", type=int, default=4, help="Maximum number of parallel workers (only used with --parallel)")
+    args = parser.parse_args()
+    config_path = Path(args.config)
+    default_timeout = args.timeout
+    output_path = Path(args.output) if args.output else None
+
+    if not config_path.is_file():
+        print(f"Error: Config file {config_path} does not exist.")
+        return
+
+    try:
+        with open(config_path) as f:
+            config = json.load(f)
+    except json.JSONDecodeError as e:
+        print(f"Error parsing config file: {e}")
+        return
+
+    results = {}
+    tests = config.get("tests", [])
+
+    if not tests:
+        print("No tests found in the config file.")
+        return
+
+    if args.parallel:
+        results = run_tests_in_parallel(tests, timeout=default_timeout, max_workers=args.max_workers)
+    else:
+        results = run_tests_sequentially(tests, timeout=default_timeout)
+        
+    
+    if output_path:
+        write_to_file(results, output_path)
+    else:
+        print("Results: ")
+        print(json.dumps(results, indent=2))
+
+if __name__ == "__main__":
+    main()

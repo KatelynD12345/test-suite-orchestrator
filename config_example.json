@@ -1,0 +1,15 @@
+
+{
+  "tests": [
+    {
+      "name": "success_test",
+      "command": ["echo", "Hello"],
+      "timeout": 2
+    },
+    {
+      "name": "failure_test",
+      "command": ["false"],
+      "timeout": 2
+    }
+  ]
+}
