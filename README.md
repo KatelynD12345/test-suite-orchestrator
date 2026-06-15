@@ -6,6 +6,8 @@ A Python-based tool for executing and managing test cases defined in a configura
 
 The orchestrator runs commands, captures results, and produces structured output for further analysis. It supports both sequential and parallel execution.
 
+The project also includes an alternative asyncio-based implementation to explore different concurrency models.
+
 This project demonstrates:
 - Config-driven execution of test workloads
 - Parallel processing using ThreadPoolExecutor
@@ -24,6 +26,7 @@ This project demonstrates:
 - Handle failures and timeouts gracefully
 - Output results in structured JSON format
 - Fully testable design using mocking
+- Optional async implementation using modern Python concurrency (`asyncio`)
 
 ---
 
@@ -98,18 +101,37 @@ python orchestrator.py \
 ```
 
 ---
+## Async Implementation
+
+An alternative asynchronous implementation is provided in `orchestrator_async.py`.
+
+This version uses:
+- `asyncio` subprocess APIs for non-blocking execution
+- `TaskGroup` for structured concurrency
+- `Semaphore` to limit concurrent tasks
+
+### Comparison
+
+| Approach | Advantages | Trade-offs |
+|---------|-----------|------------|
+| ThreadPoolExecutor (main version) | Simpler, easier to test, clearer control flow | Less scalable at very high concurrency |
+| asyncio (alternative version) | More scalable, modern concurrency model | More complex, harder to test and debug |
+
+---
 
 ## Project Structure
 
 ```
 test-suite-orchestrator/
 ├── orchestrator.py
+├── orchestrator_async.py
 ├── config_example.json
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
 └── tests/
-    └── test_orchestrator.py
+    ├── test_orchestrator.py
+    └── test_async_smoke.py
 ```
 
 ---
@@ -139,6 +161,8 @@ This project uses `pytest` and `monkeypatch` to:
 - Test both sequential and parallel execution paths
 - Validate CLI argument handling and error cases
 
+An additional async smoke test validates the asynchronous implementation using real subprocess execution without duplicating the full test suite.
+
 ---
 
 ## What This Project Demonstrates
@@ -148,6 +172,7 @@ This project uses `pytest` and `monkeypatch` to:
 - Handling subprocess failures and timeouts
 - Using mocking to isolate external dependencies
 - Writing comprehensive and maintainable test suites
+- Evaluating different parallel execution methods (threading and async)
 
 ---
 
@@ -155,4 +180,4 @@ This project uses `pytest` and `monkeypatch` to:
 
 - Retry logic for failed tests
 - Logging and verbosity levels
-- Additional formats (html, csv, etc.)
+- Additional formats (HTML, CSV, etc.)
