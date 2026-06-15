@@ -3,12 +3,13 @@
   "tests": [
     {
       "name": "success_test",
-      "command": ["echo", "Hello"],
-      "timeout": 2
+      "command": ["python", "-c", "print('Hello')"],
+      "timeout": 2,
+      "attempts": 2
     },
     {
       "name": "failure_test",
-      "command": ["false"],
+      "command": ["python", "-c", "import sys; sys.exit(1)"],
       "timeout": 2
     }
   ]

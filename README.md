@@ -38,7 +38,8 @@ This project demonstrates:
     {
       "name": "success_test",
       "command": ["echo", "Hello"],
-      "timeout": 2
+      "timeout": 2,
+      "attempts": 2
     },
     {
       "name": "failure_test",
@@ -71,6 +72,13 @@ python orchestrator.py \
   --max-workers 4
 ```
 
+### Configure default retry attempts
+```bash
+python orchestrator.py \
+  --config config_example.json \
+  --attempts 3
+```
+
 ---
 
 ### Save results to a file
@@ -86,18 +94,30 @@ python orchestrator.py \
 ## Example Output
 
 ```json
+
 {
-  "success_test": {
-    "status": "passed",
-    "output": "Hello",
-    "error": ""
+  "summary": {
+    "total": 2,
+    "passed": 1,
+    "failed": 1,
+    "timeout": 0
   },
-  "failure_test": {
-    "status": "failed",
-    "output": "",
-    "error": "error message"
+  "results": {
+    "success_test": {
+      "status": "passed",
+      "output": "Hello",
+      "error": "",
+      "attempts": 1
+    },
+    "failure_test": {
+      "status": "failed",
+      "output": "",
+      "error": "command returned non-zero exit status",
+      "attempts": 1
+    }
   }
 }
+
 ```
 
 ---
@@ -178,6 +198,5 @@ An additional async smoke test validates the asynchronous implementation using r
 
 ## Future Improvements
 
-- Retry logic for failed tests
 - Logging and verbosity levels
 - Additional formats (HTML, CSV, etc.)

@@ -223,11 +223,13 @@ def test_main_valid_config(monkeypatch, tmp_path):
     
     output_path = tmp_path / "results.json"
 
-    def mock_run_test(test, timeout=5):
+    def mock_run_test(test, timeout=5, attempts=1):
         return {
             "status": "passed",
             "output": "Hello, World!",
-            "error": ""
+            "error": "",
+            "attempts": attempts
+
         }
     monkeypatch.setattr(orchestrator, "run_test", mock_run_test)
     monkeypatch.setattr(
@@ -244,6 +246,8 @@ def test_main_valid_config(monkeypatch, tmp_path):
     orchestrator.main()
     
     assert output_path.exists()
-    results = json.loads(output_path.read_text())
-    assert results["test_echo"]["status"] == "passed"
-    assert results["test_echo"]["output"] == "Hello, World!"
+    summary = json.loads(output_path.read_text())
+    assert summary["summary"]["total"] == 1
+    assert summary["summary"]["passed"] == 1
+    assert summary["results"]["test_echo"]["status"] == "passed"
+    assert summary["results"]["test_echo"]["output"] == "Hello, World!"
