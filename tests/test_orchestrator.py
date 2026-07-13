@@ -1,10 +1,11 @@
-import orchestrator
 import json
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+import orchestrator
 
 
 def test_run_test_success(monkeypatch):
